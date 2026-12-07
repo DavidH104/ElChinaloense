@@ -43,6 +43,7 @@ dependencies {
     val navVersion = "2.9.5"
     val lifecycleVersion = "2.9.4"
 
+    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

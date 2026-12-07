@@ -1,43 +1,34 @@
 package com.example.elchinaloense.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.outlined.RestaurantMenu
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.elchinaloense.data.local.PlatilloEntity
+import com.example.elchinaloense.ui.components.BannerPromocionWeb
 import com.example.elchinaloense.ui.components.DialogoConfirmarEliminacion
+import com.example.elchinaloense.ui.components.MapaUbicacionRestaurante
 import com.example.elchinaloense.ui.components.TarjetaPlatillo
+import com.example.elchinaloense.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ListaPlatillosScreen(
+    nombreUsuarioActivo: String?,
     platillos: List<PlatilloEntity>,
     platilloAEliminar: PlatilloEntity?,
     mensajeGeneral: String?,
@@ -46,7 +37,9 @@ fun ListaPlatillosScreen(
     onEditarClick: (Int) -> Unit,
     onSolicitarEliminar: (PlatilloEntity) -> Unit,
     onConfirmarEliminar: () -> Unit,
-    onCancelarEliminar: () -> Unit
+    onCancelarEliminar: () -> Unit,
+    onIrAUsuariosClick: () -> Unit,
+    onCerrarSesionClick: () -> Unit
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -66,19 +59,44 @@ fun ListaPlatillosScreen(
     }
 
     Scaffold(
+        containerColor = FondoClaroWeb,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = AzulMarinoNavbar,
+                    titleContentColor = Color.White,
+                    actionIconContentColor = Color.White
+                ),
                 title = {
                     Column {
                         Text(
-                            text = "El Chinaloense",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
+                            text = "El Chinaloense Oficial",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
                         )
                         Text(
-                            text = "Catálogo local (${platillos.size} registros)",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = if (!nombreUsuarioActivo.isNullOrBlank()) {
+                                "Hola, $nombreUsuarioActivo • ${platillos.size} platillos"
+                            } else {
+                                "Mariscos estilo Sinaloa • ${platillos.size} platillos"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.75f)
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onIrAUsuariosClick) {
+                        Icon(
+                            imageVector = Icons.Default.People,
+                            contentDescription = "Gestión de Usuarios"
+                        )
+                    }
+                    IconButton(onClick = onCerrarSesionClick) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                            contentDescription = "Cerrar sesión"
                         )
                     }
                 }
@@ -86,55 +104,88 @@ fun ListaPlatillosScreen(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAgregarClick) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Agregar platillo"
-                )
-            }
+            ExtendedFloatingActionButton(
+                onClick = onAgregarClick,
+                containerColor = TurquesaMenu,
+                contentColor = Color.White,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Agregar platillo"
+                    )
+                },
+                text = {
+                    Text("Nuevo platillo", fontWeight = FontWeight.Bold)
+                }
+            )
         }
     ) { innerPadding ->
-        if (platillos.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.RestaurantMenu,
-                        contentDescription = null,
-                        modifier = Modifier.size(64.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "No hay platillos registrados aún",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Toca el botón + para registrar un nuevo platillo en la base de datos local.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                }
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 14.dp,
+                bottom = 88.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                MapaUbicacionRestaurante()
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+
+            item {
+                BannerPromocionWeb()
+            }
+
+            item {
+                Text(
+                    text = "Menú registrado",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = TextoOscuro,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+
+            if (platillos.isEmpty()) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = BlancoTarjeta)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.RestaurantMenu,
+                                contentDescription = null,
+                                modifier = Modifier.size(52.dp),
+                                tint = TurquesaMenu
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = "No hay platillos registrados aún",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextoOscuro
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Toca \"Nuevo platillo\" para agregar el primer registro local.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextoSecundario,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            } else {
                 items(
                     items = platillos,
                     key = { it.id }

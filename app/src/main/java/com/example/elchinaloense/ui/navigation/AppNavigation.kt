@@ -9,90 +9,199 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.elchinaloense.ui.screens.FormularioScreen
+import com.example.elchinaloense.ui.screens.FormularioUsuarioScreen
 import com.example.elchinaloense.ui.screens.ListaPlatillosScreen
+import com.example.elchinaloense.ui.screens.ListaUsuariosScreen
+import com.example.elchinaloense.ui.screens.LoginScreen
 import com.example.elchinaloense.viewmodel.PlatilloViewModel
+import com.example.elchinaloense.viewmodel.UsuarioViewModel
 
 private object Rutas {
+    const val LOGIN = "login"
     const val LISTA = "lista_platillos"
     const val FORMULARIO_NUEVO = "formulario_platillo"
     const val FORMULARIO_EDITAR = "formulario_platillo/{platilloId}"
     const val ARG_ID = "platilloId"
 
+    const val USUARIOS = "lista_usuarios"
+    const val USUARIO_NUEVO = "formulario_usuario"
+    const val USUARIO_EDITAR = "formulario_usuario/{usuarioId}"
+    const val ARG_USUARIO_ID = "usuarioId"
+
     fun rutaEditar(id: Int): String = "formulario_platillo/$id"
+    fun rutaEditarUsuario(id: Int): String = "formulario_usuario/$id"
 }
 
 @Composable
 fun AppNavigation(
-    viewModel: PlatilloViewModel
+    platilloViewModel: PlatilloViewModel,
+    usuarioViewModel: UsuarioViewModel
 ) {
     val navController = rememberNavController()
-    val platillos by viewModel.platillos.collectAsStateWithLifecycle()
-    val formularioState by viewModel.formularioState.collectAsStateWithLifecycle()
-    val platilloAEliminar by viewModel.platilloAEliminar.collectAsStateWithLifecycle()
-    val mensajeGeneral by viewModel.mensajeGeneral.collectAsStateWithLifecycle()
+
+    // Estados de Platillos
+    val platillos by platilloViewModel.platillos.collectAsStateWithLifecycle()
+    val formularioState by platilloViewModel.formularioState.collectAsStateWithLifecycle()
+    val platilloAEliminar by platilloViewModel.platilloAEliminar.collectAsStateWithLifecycle()
+    val mensajeGeneral by platilloViewModel.mensajeGeneral.collectAsStateWithLifecycle()
+
+    // Estados de Usuarios
+    val usuarioActivo by usuarioViewModel.usuarioActivo.collectAsStateWithLifecycle()
+    val loginState by usuarioViewModel.loginState.collectAsStateWithLifecycle()
+    val usuarios by usuarioViewModel.usuarios.collectAsStateWithLifecycle()
+    val formularioUsuarioState by usuarioViewModel.formularioState.collectAsStateWithLifecycle()
+    val usuarioAEliminar by usuarioViewModel.usuarioAEliminar.collectAsStateWithLifecycle()
+    val mensajeUsuarios by usuarioViewModel.mensajeGeneral.collectAsStateWithLifecycle()
 
     NavHost(
         navController = navController,
-        startDestination = Rutas.LISTA
+        startDestination = Rutas.LOGIN
     ) {
+        // --- PANTALLA DE LOGIN ---
+        composable(route = Rutas.LOGIN) {
+            LoginScreen(
+                estado = loginState,
+                onCorreoChange = usuarioViewModel::onLoginCorreoChange,
+                onPasswordChange = usuarioViewModel::onLoginPasswordChange,
+                onIniciarSesionClick = usuarioViewModel::iniciarSesion,
+                onLoginExitoso = {
+                    usuarioViewModel.consumirLoginExitoso()
+                    navController.navigate(Rutas.LISTA) {
+                        popUpTo(Rutas.LOGIN) { inclusive = true }
+                    }
+                },
+                onIrARegistroClick = {
+                    usuarioViewModel.prepararNuevoUsuario()
+                    navController.navigate(Rutas.USUARIO_NUEVO)
+                },
+                onEntrarSinCuentaClick = {
+                    navController.navigate(Rutas.LISTA) {
+                        popUpTo(Rutas.LOGIN) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        // --- CRUD PLATILLOS ---
         composable(route = Rutas.LISTA) {
             ListaPlatillosScreen(
+                nombreUsuarioActivo = usuarioActivo?.nombre,
                 platillos = platillos,
                 platilloAEliminar = platilloAEliminar,
                 mensajeGeneral = mensajeGeneral,
-                onConsumirMensaje = viewModel::limpiarMensajeGeneral,
+                onConsumirMensaje = platilloViewModel::limpiarMensajeGeneral,
                 onAgregarClick = {
-                    viewModel.prepararNuevoPlatillo()
+                    platilloViewModel.prepararNuevoPlatillo()
                     navController.navigate(Rutas.FORMULARIO_NUEVO)
                 },
                 onEditarClick = { id ->
-                    viewModel.cargarPlatilloParaEditar(id)
+                    platilloViewModel.cargarPlatilloParaEditar(id)
                     navController.navigate(Rutas.rutaEditar(id))
                 },
-                onSolicitarEliminar = viewModel::solicitarEliminarPlatillo,
-                onConfirmarEliminar = viewModel::confirmarEliminarPlatillo,
-                onCancelarEliminar = viewModel::cancelarEliminarPlatillo
+                onSolicitarEliminar = platilloViewModel::solicitarEliminarPlatillo,
+                onConfirmarEliminar = platilloViewModel::confirmarEliminarPlatillo,
+                onCancelarEliminar = platilloViewModel::cancelarEliminarPlatillo,
+                onIrAUsuariosClick = {
+                    navController.navigate(Rutas.USUARIOS)
+                },
+                onCerrarSesionClick = {
+                    usuarioViewModel.cerrarSesion()
+                    navController.navigate(Rutas.LOGIN) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
             )
         }
 
         composable(route = Rutas.FORMULARIO_NUEVO) {
             FormularioScreen(
                 estado = formularioState,
-                onNombreChange = viewModel::onNombreChange,
-                onCategoriaChange = viewModel::onCategoriaChange,
-                onPrecioChange = viewModel::onPrecioChange,
-                onDescripcionChange = viewModel::onDescripcionChange,
-                onGuardarClick = viewModel::guardarPlatillo,
+                onNombreChange = platilloViewModel::onNombreChange,
+                onCategoriaChange = platilloViewModel::onCategoriaChange,
+                onPrecioChange = platilloViewModel::onPrecioChange,
+                onDescripcionChange = platilloViewModel::onDescripcionChange,
+                onGuardarClick = platilloViewModel::guardarPlatillo,
                 onGuardadoCompletado = {
-                    viewModel.consumirGuardadoExitoso()
+                    platilloViewModel.consumirGuardadoExitoso()
                     navController.popBackStack()
                 },
-                onNavegarAtras = {
-                    navController.popBackStack()
-                }
+                onNavegarAtras = { navController.popBackStack() }
             )
         }
 
         composable(
             route = Rutas.FORMULARIO_EDITAR,
-            arguments = listOf(
-                navArgument(Rutas.ARG_ID) { type = NavType.IntType }
-            )
+            arguments = listOf(navArgument(Rutas.ARG_ID) { type = NavType.IntType })
         ) {
             FormularioScreen(
                 estado = formularioState,
-                onNombreChange = viewModel::onNombreChange,
-                onCategoriaChange = viewModel::onCategoriaChange,
-                onPrecioChange = viewModel::onPrecioChange,
-                onDescripcionChange = viewModel::onDescripcionChange,
-                onGuardarClick = viewModel::guardarPlatillo,
+                onNombreChange = platilloViewModel::onNombreChange,
+                onCategoriaChange = platilloViewModel::onCategoriaChange,
+                onPrecioChange = platilloViewModel::onPrecioChange,
+                onDescripcionChange = platilloViewModel::onDescripcionChange,
+                onGuardarClick = platilloViewModel::guardarPlatillo,
                 onGuardadoCompletado = {
-                    viewModel.consumirGuardadoExitoso()
+                    platilloViewModel.consumirGuardadoExitoso()
                     navController.popBackStack()
                 },
-                onNavegarAtras = {
+                onNavegarAtras = { navController.popBackStack() }
+            )
+        }
+
+        // --- CRUD USUARIOS ---
+        composable(route = Rutas.USUARIOS) {
+            ListaUsuariosScreen(
+                usuarios = usuarios,
+                usuarioAEliminar = usuarioAEliminar,
+                mensajeGeneral = mensajeUsuarios,
+                onConsumirMensaje = usuarioViewModel::limpiarMensajeGeneral,
+                onAgregarUsuarioClick = {
+                    usuarioViewModel.prepararNuevoUsuario()
+                    navController.navigate(Rutas.USUARIO_NUEVO)
+                },
+                onEditarUsuarioClick = { id ->
+                    usuarioViewModel.cargarUsuarioParaEditar(id)
+                    navController.navigate(Rutas.rutaEditarUsuario(id))
+                },
+                onSolicitarEliminar = usuarioViewModel::solicitarEliminarUsuario,
+                onConfirmarEliminar = usuarioViewModel::confirmarEliminarUsuario,
+                onCancelarEliminar = usuarioViewModel::cancelarEliminarUsuario,
+                onNavegarAtras = { navController.popBackStack() }
+            )
+        }
+
+        composable(route = Rutas.USUARIO_NUEVO) {
+            FormularioUsuarioScreen(
+                estado = formularioUsuarioState,
+                onNombreChange = usuarioViewModel::onNombreChange,
+                onCorreoChange = usuarioViewModel::onCorreoChange,
+                onPasswordChange = usuarioViewModel::onPasswordChange,
+                onRolChange = usuarioViewModel::onRolChange,
+                onGuardarClick = usuarioViewModel::guardarUsuario,
+                onGuardadoCompletado = {
+                    usuarioViewModel.consumirGuardadoExitoso()
                     navController.popBackStack()
-                }
+                },
+                onNavegarAtras = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Rutas.USUARIO_EDITAR,
+            arguments = listOf(navArgument(Rutas.ARG_USUARIO_ID) { type = NavType.IntType })
+        ) {
+            FormularioUsuarioScreen(
+                estado = formularioUsuarioState,
+                onNombreChange = usuarioViewModel::onNombreChange,
+                onCorreoChange = usuarioViewModel::onCorreoChange,
+                onPasswordChange = usuarioViewModel::onPasswordChange,
+                onRolChange = usuarioViewModel::onRolChange,
+                onGuardarClick = usuarioViewModel::guardarUsuario,
+                onGuardadoCompletado = {
+                    usuarioViewModel.consumirGuardadoExitoso()
+                    navController.popBackStack()
+                },
+                onNavegarAtras = { navController.popBackStack() }
             )
         }
     }
