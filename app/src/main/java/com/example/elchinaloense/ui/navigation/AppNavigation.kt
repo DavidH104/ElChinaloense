@@ -84,8 +84,11 @@ fun AppNavigation(
 
         // --- CRUD PLATILLOS ---
         composable(route = Rutas.LISTA) {
+            val esAdmin = usuarioActivo?.rol.equals("admin", ignoreCase = true)
+
             ListaPlatillosScreen(
                 nombreUsuarioActivo = usuarioActivo?.nombre,
+                esAdmin = esAdmin,
                 platillos = platillos,
                 platilloAEliminar = platilloAEliminar,
                 mensajeGeneral = mensajeGeneral,

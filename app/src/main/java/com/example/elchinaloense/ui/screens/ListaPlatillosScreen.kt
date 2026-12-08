@@ -29,6 +29,7 @@ import com.example.elchinaloense.ui.theme.*
 @Composable
 fun ListaPlatillosScreen(
     nombreUsuarioActivo: String?,
+    esAdmin: Boolean,
     platillos: List<PlatilloEntity>,
     platilloAEliminar: PlatilloEntity?,
     mensajeGeneral: String?,
@@ -76,10 +77,13 @@ fun ListaPlatillosScreen(
                             color = Color.White
                         )
                         Text(
-                            text = if (!nombreUsuarioActivo.isNullOrBlank()) {
-                                "Hola, $nombreUsuarioActivo • ${platillos.size} platillos"
-                            } else {
-                                "Mariscos estilo Sinaloa • ${platillos.size} platillos"
+                            text = when {
+                                !nombreUsuarioActivo.isNullOrBlank() && esAdmin ->
+                                    "Admin: $nombreUsuarioActivo • ${platillos.size} platillos"
+                                !nombreUsuarioActivo.isNullOrBlank() ->
+                                    "Hola, $nombreUsuarioActivo • Menú disponible"
+                                else ->
+                                    "Mariscos estilo Sinaloa • ${platillos.size} platillos"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.75f)
@@ -87,11 +91,13 @@ fun ListaPlatillosScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onIrAUsuariosClick) {
-                        Icon(
-                            imageVector = Icons.Default.People,
-                            contentDescription = "Gestión de Usuarios"
-                        )
+                    if (esAdmin) {
+                        IconButton(onClick = onIrAUsuariosClick) {
+                            Icon(
+                                imageVector = Icons.Default.People,
+                                contentDescription = "Gestión de Usuarios"
+                            )
+                        }
                     }
                     IconButton(onClick = onCerrarSesionClick) {
                         Icon(
@@ -104,20 +110,22 @@ fun ListaPlatillosScreen(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onAgregarClick,
-                containerColor = TurquesaMenu,
-                contentColor = Color.White,
-                icon = {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Agregar platillo"
-                    )
-                },
-                text = {
-                    Text("Nuevo platillo", fontWeight = FontWeight.Bold)
-                }
-            )
+            if (esAdmin) {
+                ExtendedFloatingActionButton(
+                    onClick = onAgregarClick,
+                    containerColor = TurquesaMenu,
+                    contentColor = Color.White,
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "Agregar platillo"
+                        )
+                    },
+                    text = {
+                        Text("Nuevo platillo", fontWeight = FontWeight.Bold)
+                    }
+                )
+            }
         }
     ) { innerPadding ->
         LazyColumn(
@@ -142,7 +150,7 @@ fun ListaPlatillosScreen(
 
             item {
                 Text(
-                    text = "Menú registrado",
+                    text = if (esAdmin) "Menú registrado" else "Nuestro menú",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = TextoOscuro,
@@ -177,7 +185,11 @@ fun ListaPlatillosScreen(
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Toca \"Nuevo platillo\" para agregar el primer registro local.",
+                                text = if (esAdmin) {
+                                    "Toca \"Nuevo platillo\" para agregar el primer registro local."
+                                } else {
+                                    "Pronto agregaremos nuestros platillos disponibles."
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = TextoSecundario,
                                 textAlign = TextAlign.Center
@@ -192,6 +204,7 @@ fun ListaPlatillosScreen(
                 ) { platillo ->
                     TarjetaPlatillo(
                         platillo = platillo,
+                        esAdmin = esAdmin,
                         onEditarClick = { onEditarClick(it.id) },
                         onEliminarClick = onSolicitarEliminar
                     )

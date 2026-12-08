@@ -1,5 +1,6 @@
 package com.example.elchinaloense.ui.components
 
+import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -30,19 +31,16 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,7 +57,7 @@ import com.example.elchinaloense.ui.theme.TextoOscuro
 import com.example.elchinaloense.ui.theme.TextoSecundario
 import com.example.elchinaloense.ui.theme.TurquesaMenu
 import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
@@ -105,12 +103,6 @@ fun MapaUbicacionRestaurante(
     longitud: Double = -101.04956059636145,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-
-    LaunchedEffect(Unit) {
-        Configuration.getInstance().userAgentValue = context.packageName
-    }
-
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -152,8 +144,25 @@ fun MapaUbicacionRestaurante(
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->
+                        val osmConfig = Configuration.getInstance()
+                        osmConfig.userAgentValue = "ElChinaloenseAndroidApp/1.0 (${ctx.packageName})"
+                        osmConfig.load(ctx, ctx.getSharedPreferences("osmdroid", Context.MODE_PRIVATE))
+
                         MapView(ctx).apply {
-                            setTileSource(TileSourceFactory.MAPNIK)
+                            setTileSource(
+                                XYTileSource(
+                                    "CartoVoyager",
+                                    0,
+                                    19,
+                                    256,
+                                    ".png",
+                                    arrayOf(
+                                        "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
+                                        "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
+                                        "https://c.basemaps.cartocdn.com/rastertiles/voyager/"
+                                    )
+                                )
+                            )
                             setMultiTouchControls(true)
 
                             val puntoRestaurante = GeoPoint(latitud, longitud)
@@ -224,6 +233,7 @@ fun BannerPromocionWeb(modifier: Modifier = Modifier) {
 @Composable
 fun TarjetaPlatillo(
     platillo: PlatilloEntity,
+    esAdmin: Boolean,
     onEditarClick: (PlatilloEntity) -> Unit,
     onEliminarClick: (PlatilloEntity) -> Unit,
     modifier: Modifier = Modifier
@@ -308,51 +318,53 @@ fun TarjetaPlatillo(
                 overflow = TextOverflow.Ellipsis
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
-            HorizontalDivider(color = Color(0xFFE2E8F0))
-            Spacer(modifier = Modifier.height(10.dp))
+            if (esAdmin) {
+                Spacer(modifier = Modifier.height(14.dp))
+                HorizontalDivider(color = Color(0xFFE2E8F0))
+                Spacer(modifier = Modifier.height(10.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Button(
-                    onClick = { onEditarClick(platillo) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AmbarEditar,
-                        contentColor = Color.White
-                    ),
-                    shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Edit,
-                        contentDescription = "Editar",
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Editar", fontWeight = FontWeight.Bold)
-                }
+                    Button(
+                        onClick = { onEditarClick(platillo) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AmbarEditar,
+                            contentColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = "Editar",
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Editar", fontWeight = FontWeight.Bold)
+                    }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
 
-                Button(
-                    onClick = { onEliminarClick(platillo) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = RojoEliminar,
-                        contentColor = Color.White
-                    ),
-                    shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Delete,
-                        contentDescription = "Eliminar",
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Eliminar", fontWeight = FontWeight.Bold)
+                    Button(
+                        onClick = { onEliminarClick(platillo) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = RojoEliminar,
+                            contentColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Delete,
+                            contentDescription = "Eliminar",
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Eliminar", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
