@@ -113,6 +113,7 @@ fun AppNavigation(
             val esAdmin = usuarioActivo?.rol.equals("admin", ignoreCase = true)
             PedidosScreen(
                 esAdmin = esAdmin,
+                correoUsuarioActivo = usuarioActivo?.correo,
                 carrito = carrito,
                 pedidos = pedidos,
                 pedidoAEliminar = pedidoAEliminar,
@@ -123,6 +124,7 @@ fun AppNavigation(
                 onConfirmarPedido = {
                     pedidoViewModel.confirmarPedido(usuarioActivo?.nombre, usuarioActivo?.correo)
                 },
+                onAsignarTiempo = pedidoViewModel::asignarTiempoEstimado,
                 onCambiarEstado = pedidoViewModel::cambiarEstadoPedido,
                 onSolicitarEliminar = pedidoViewModel::solicitarEliminarPedido,
                 onConfirmarEliminar = pedidoViewModel::confirmarEliminarPedido,
@@ -208,8 +210,10 @@ fun AppNavigation(
         }
 
         composable(route = Rutas.USUARIO_NUEVO) {
+            val esAdminActual = usuarioActivo?.rol.equals("admin", ignoreCase = true)
             FormularioUsuarioScreen(
                 estado = formularioUsuarioState,
+                esAdminActual = esAdminActual,
                 onNombreChange = usuarioViewModel::onNombreChange,
                 onCorreoChange = usuarioViewModel::onCorreoChange,
                 onPasswordChange = usuarioViewModel::onPasswordChange,
@@ -227,8 +231,10 @@ fun AppNavigation(
             route = Rutas.USUARIO_EDITAR,
             arguments = listOf(navArgument(Rutas.ARG_USUARIO_ID) { type = NavType.IntType })
         ) {
+            val esAdminActual = usuarioActivo?.rol.equals("admin", ignoreCase = true)
             FormularioUsuarioScreen(
                 estado = formularioUsuarioState,
+                esAdminActual = esAdminActual,
                 onNombreChange = usuarioViewModel::onNombreChange,
                 onCorreoChange = usuarioViewModel::onCorreoChange,
                 onPasswordChange = usuarioViewModel::onPasswordChange,

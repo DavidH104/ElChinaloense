@@ -24,6 +24,7 @@ import com.example.elchinaloense.viewmodel.FormularioUsuarioState
 @Composable
 fun FormularioUsuarioScreen(
     estado: FormularioUsuarioState,
+    esAdminActual: Boolean = false,
     onNombreChange: (String) -> Unit,
     onCorreoChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
@@ -33,6 +34,13 @@ fun FormularioUsuarioScreen(
     onNavegarAtras: () -> Unit
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+
+    // Si no es un admin quien crea la cuenta, aseguramos que el rol siempre sea "cliente"
+    LaunchedEffect(esAdminActual) {
+        if (!esAdminActual && !estado.rol.equals("cliente", ignoreCase = true)) {
+            onRolChange("cliente")
+        }
+    }
 
     LaunchedEffect(estado.guardadoExitoso) {
         if (estado.guardadoExitoso) {
@@ -58,7 +66,11 @@ fun FormularioUsuarioScreen(
                 ),
                 title = {
                     Text(
-                        text = if (estado.esEdicion) "Editar usuario" else "Crear cuenta / Usuario",
+                        text = when {
+                            estado.esEdicion -> "Editar usuario"
+                            esAdminActual -> "Registrar usuario (Admin)"
+                            else -> "Crear cuenta"
+                        },
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
@@ -96,10 +108,10 @@ fun FormularioUsuarioScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = if (estado.esEdicion) {
-                            "Actualiza los datos del usuario en la base local."
-                        } else {
-                            "Registra una cuenta nueva en Room Database (sin internet)."
+                        text = when {
+                            estado.esEdicion -> "Actualiza los datos del usuario en la base local."
+                            esAdminActual -> "Crea una cuenta y asigna sus permisos de acceso."
+                            else -> "Crea tu cuenta de cliente para realizar pedidos."
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextoSecundario
@@ -140,24 +152,26 @@ fun FormularioUsuarioScreen(
                         }
                     )
 
-                    Text(
-                        text = "Rol del usuario:",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = TextoOscuro
-                    )
+                    if (esAdminActual) {
+                        Text(
+                            text = "Rol del usuario:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextoOscuro
+                        )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        listOf("cliente", "admin").forEach { rolOpcion ->
-                            FilterChip(
-                                selected = estado.rol.equals(rolOpcion, ignoreCase = true),
-                                onClick = { onRolChange(rolOpcion) },
-                                label = { Text(rolOpcion.replaceFirstChar { it.uppercase() }) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = AzulChipCategoria,
-                                    selectedLabelColor = Color.White
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            listOf("cliente", "admin").forEach { rolOpcion ->
+                                FilterChip(
+                                    selected = estado.rol.equals(rolOpcion, ignoreCase = true),
+                                    onClick = { onRolChange(rolOpcion) },
+                                    label = { Text(rolOpcion.replaceFirstChar { it.uppercase() }) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = AzulChipCategoria,
+                                        selectedLabelColor = Color.White
+                                    )
                                 )
-                            )
+                            }
                         }
                     }
 

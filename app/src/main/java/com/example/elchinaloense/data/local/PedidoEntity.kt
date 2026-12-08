@@ -12,5 +12,6 @@ data class PedidoEntity(
     val resumenProductos: String,
     val total: Double,
     val estado: String = "preparando",
+    val tiempoEstimado: String = "Por confirmar",
     val fecha: String
 )

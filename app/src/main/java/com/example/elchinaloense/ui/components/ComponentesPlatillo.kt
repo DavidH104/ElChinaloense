@@ -438,8 +438,8 @@ fun CampoFormularioPlatillo(
 
 @Composable
 fun MapaUbicacionRestaurante(
-    latitud: Double = 22.17243013507777,
-    longitud: Double = -101.04956059636145,
+    latitud: Double = 22.160348093047254,
+    longitud: Double = -101.01145177327075,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current

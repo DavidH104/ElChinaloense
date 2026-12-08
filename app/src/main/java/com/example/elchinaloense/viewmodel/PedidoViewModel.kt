@@ -66,10 +66,6 @@ class PedidoViewModel(
         }
     }
 
-    fun vaciarCarrito() {
-        _carrito.value = emptyList()
-    }
-
     fun confirmarPedido(nombreCliente: String?, correoCliente: String?) {
         val itemsActuales = _carrito.value
         if (itemsActuales.isEmpty()) {
@@ -89,20 +85,29 @@ class PedidoViewModel(
             resumenProductos = resumen,
             total = total,
             estado = "preparando",
+            tiempoEstimado = "Por confirmar",
             fecha = fechaActual
         )
 
         viewModelScope.launch {
             pedidoDao.insertar(nuevoPedido)
             _carrito.value = emptyList()
-            _mensajePedido.value = "¡Pedido realizado con éxito por $${String.format(Locale.US, "%.2f", total)}!"
+            _mensajePedido.value = "¡Pedido enviado! El restaurante confirmará el tiempo estimado."
+        }
+    }
+
+    fun asignarTiempoEstimado(pedido: PedidoEntity, tiempo: String) {
+        viewModelScope.launch {
+            pedidoDao.actualizar(pedido.copy(tiempoEstimado = tiempo))
+            _mensajePedido.value = "Tiempo estimado de pedido #${pedido.id} actualizado a $tiempo."
         }
     }
 
     fun cambiarEstadoPedido(pedido: PedidoEntity) {
         val nuevoEstado = if (pedido.estado == "preparando") "entregado" else "preparando"
+        val nuevoTiempo = if (nuevoEstado == "entregado") "Listo / Entregado" else pedido.tiempoEstimado
         viewModelScope.launch {
-            pedidoDao.actualizar(pedido.copy(estado = nuevoEstado))
+            pedidoDao.actualizar(pedido.copy(estado = nuevoEstado, tiempoEstimado = nuevoTiempo))
             _mensajePedido.value = "Pedido #${pedido.id} marcado como $nuevoEstado."
         }
     }
