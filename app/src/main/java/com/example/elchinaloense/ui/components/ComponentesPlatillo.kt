@@ -3,9 +3,12 @@ package com.example.elchinaloense.ui.components
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,11 +17,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.outlined.Delete
@@ -39,12 +44,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.elchinaloense.data.local.PlatilloEntity
 import com.example.elchinaloense.ui.theme.AmbarEditar
@@ -59,9 +67,321 @@ import com.example.elchinaloense.ui.theme.TurquesaMenu
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import java.util.Locale
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun NavbarEstiloWeb(
+    nombreUsuarioActivo: String?,
+    esAdmin: Boolean,
+    onInicioClick: () -> Unit,
+    onVerMenuClick: () -> Unit,
+    onLoginClick: () -> Unit,
+    onRegistroClick: () -> Unit,
+    onUsuariosClick: () -> Unit,
+    onCerrarSesionClick: () -> Unit
+) {
+    Surface(
+        color = AzulMarinoNavbar,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "🦐 El Chinaloense Oficial",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Inicio",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable { onInicioClick() }
+                )
+                Text(
+                    text = "Menú ▼",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable { onVerMenuClick() }
+                )
+
+                if (nombreUsuarioActivo == null) {
+                    Text(
+                        text = "Iniciar Sesión",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { onLoginClick() }
+                    )
+                    Text(
+                        text = "Registro",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { onRegistroClick() }
+                    )
+                } else {
+                    if (esAdmin) {
+                        Text(
+                            text = "Usuarios (CRUD)",
+                            color = Color(0xFFFACC15),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable { onUsuariosClick() }
+                        )
+                    }
+                    Text(
+                        text = "Hola, $nombreUsuarioActivo (Salir)",
+                        color = Color(0xFF5EEAD4),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable { onCerrarSesionClick() }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun HeroBannerWeb(
+    nombreUsuarioActivo: String?,
+    onVerMenuClick: () -> Unit,
+    onIniciarSesionClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFF0F2922),
+                        Color(0xFF1E3A2F),
+                        Color(0xFF0F172A)
+                    )
+                )
+            )
+            .padding(horizontal = 20.dp, vertical = 34.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = "El Chinaloense Oficial",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color.White,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Mariscos estilo Sinaloa, frescos y auténticos",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.92f),
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = onVerMenuClick,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = TurquesaMenu,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = "Ver Menú",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                }
+
+                Button(
+                    onClick = onIniciarSesionClick,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = NaranjaPromo,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = if (nombreUsuarioActivo == null) "Iniciar Sesión" else "Mi Cuenta",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SeccionPopularesWeb(
+    platillos: List<PlatilloEntity>,
+    onPlatilloClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val destacados = platillos.take(5)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "Platillos populares ⭐",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.ExtraBold,
+            color = TextoOscuro,
+            textAlign = TextAlign.Center
+        )
+
+        if (destacados.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(14.dp))
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(destacados, key = { "pop_${it.id}" }) { item ->
+                    val precio = String.format(Locale("es", "MX"), "$%.2f", item.precio)
+                    Card(
+                        modifier = Modifier
+                            .width(210.dp)
+                            .clickable { onPlatilloClick() },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = BlancoTarjeta),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Surface(
+                                color = AzulChipCategoria.copy(alpha = 0.12f),
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                Text(
+                                    text = item.categoria,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AzulChipCategoria,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = item.nombre,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = TextoOscuro,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = item.descripcion,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextoSecundario,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = precio,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = TurquesaMenu
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun BannerPromocionWeb(
+    onOrdenarAhoraClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = NaranjaPromo),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "Promoción del día",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color.White,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Ordena cualquier aguachile y recibe una bebida gratis",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.95f),
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(
+                onClick = onOrdenarAhoraClick,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = TurquesaMenu,
+                    contentColor = Color.White
+                ),
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    text = "Ordenar ahora",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
+            }
+        }
+    }
+}
 
 @Composable
 fun CampoFormularioPlatillo(
@@ -104,7 +424,9 @@ fun MapaUbicacionRestaurante(
     modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = BlancoTarjeta),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
@@ -126,7 +448,7 @@ fun MapaUbicacionRestaurante(
                         color = TextoOscuro
                     )
                     Text(
-                        text = "Mapa interactivo con OpenStreetMap",
+                        text = "Mapa interactivo • San Luis Potosí",
                         style = MaterialTheme.typography.labelSmall,
                         color = TextoSecundario
                     )
@@ -138,30 +460,33 @@ fun MapaUbicacionRestaurante(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(165.dp)
+                    .height(175.dp)
                     .clip(RoundedCornerShape(12.dp))
             ) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->
                         val osmConfig = Configuration.getInstance()
-                        osmConfig.userAgentValue = "ElChinaloenseAndroidApp/1.0 (${ctx.packageName})"
+                        osmConfig.userAgentValue = "ElChinaloenseApp/1.0"
                         osmConfig.load(ctx, ctx.getSharedPreferences("osmdroid", Context.MODE_PRIVATE))
 
                         MapView(ctx).apply {
                             setTileSource(
-                                XYTileSource(
-                                    "CartoVoyager",
+                                object : XYTileSource(
+                                    "ArcGISStreetMap",
                                     0,
-                                    19,
+                                    18,
                                     256,
                                     ".png",
-                                    arrayOf(
-                                        "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
-                                        "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
-                                        "https://c.basemaps.cartocdn.com/rastertiles/voyager/"
-                                    )
-                                )
+                                    arrayOf("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/")
+                                ) {
+                                    override fun getTileURLString(pMapTileIndex: Long): String {
+                                        val zoom = MapTileIndex.getZoom(pMapTileIndex)
+                                        val x = MapTileIndex.getX(pMapTileIndex)
+                                        val y = MapTileIndex.getY(pMapTileIndex)
+                                        return "$baseUrl$zoom/$y/$x"
+                                    }
+                                }
                             )
                             setMultiTouchControls(true)
 
@@ -193,44 +518,6 @@ fun MapaUbicacionRestaurante(
 }
 
 @Composable
-fun BannerPromocionWeb(modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = NaranjaPromo),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Default.LocalOffer,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(28.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text(
-                    text = "Promoción del día",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                Text(
-                    text = "Ordena cualquier aguachile y recibe una bebida gratis",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.95f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
 fun TarjetaPlatillo(
     platillo: PlatilloEntity,
     esAdmin: Boolean,
@@ -241,7 +528,9 @@ fun TarjetaPlatillo(
     val precioFormateado = String.format(Locale("es", "MX"), "$%.2f", platillo.precio)
 
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = BlancoTarjeta),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)

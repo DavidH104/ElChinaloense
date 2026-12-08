@@ -17,8 +17,8 @@ import com.example.elchinaloense.viewmodel.PlatilloViewModel
 import com.example.elchinaloense.viewmodel.UsuarioViewModel
 
 private object Rutas {
-    const val LOGIN = "login"
     const val LISTA = "lista_platillos"
+    const val LOGIN = "login"
     const val FORMULARIO_NUEVO = "formulario_platillo"
     const val FORMULARIO_EDITAR = "formulario_platillo/{platilloId}"
     const val ARG_ID = "platilloId"
@@ -55,34 +55,9 @@ fun AppNavigation(
 
     NavHost(
         navController = navController,
-        startDestination = Rutas.LOGIN
+        startDestination = Rutas.LISTA
     ) {
-        // --- PANTALLA DE LOGIN ---
-        composable(route = Rutas.LOGIN) {
-            LoginScreen(
-                estado = loginState,
-                onCorreoChange = usuarioViewModel::onLoginCorreoChange,
-                onPasswordChange = usuarioViewModel::onLoginPasswordChange,
-                onIniciarSesionClick = usuarioViewModel::iniciarSesion,
-                onLoginExitoso = {
-                    usuarioViewModel.consumirLoginExitoso()
-                    navController.navigate(Rutas.LISTA) {
-                        popUpTo(Rutas.LOGIN) { inclusive = true }
-                    }
-                },
-                onIrARegistroClick = {
-                    usuarioViewModel.prepararNuevoUsuario()
-                    navController.navigate(Rutas.USUARIO_NUEVO)
-                },
-                onEntrarSinCuentaClick = {
-                    navController.navigate(Rutas.LISTA) {
-                        popUpTo(Rutas.LOGIN) { inclusive = true }
-                    }
-                }
-            )
-        }
-
-        // --- CRUD PLATILLOS ---
+        // --- HOME / CATÁLOGO PRINCIPAL ---
         composable(route = Rutas.LISTA) {
             val esAdmin = usuarioActivo?.rol.equals("admin", ignoreCase = true)
 
@@ -104,18 +79,44 @@ fun AppNavigation(
                 onSolicitarEliminar = platilloViewModel::solicitarEliminarPlatillo,
                 onConfirmarEliminar = platilloViewModel::confirmarEliminarPlatillo,
                 onCancelarEliminar = platilloViewModel::cancelarEliminarPlatillo,
+                onIrALoginClick = {
+                    navController.navigate(Rutas.LOGIN)
+                },
+                onIrARegistroClick = {
+                    usuarioViewModel.prepararNuevoUsuario()
+                    navController.navigate(Rutas.USUARIO_NUEVO)
+                },
                 onIrAUsuariosClick = {
                     navController.navigate(Rutas.USUARIOS)
                 },
                 onCerrarSesionClick = {
                     usuarioViewModel.cerrarSesion()
-                    navController.navigate(Rutas.LOGIN) {
-                        popUpTo(0) { inclusive = true }
-                    }
                 }
             )
         }
 
+        // --- PANTALLA DE LOGIN ---
+        composable(route = Rutas.LOGIN) {
+            LoginScreen(
+                estado = loginState,
+                onCorreoChange = usuarioViewModel::onLoginCorreoChange,
+                onPasswordChange = usuarioViewModel::onLoginPasswordChange,
+                onIniciarSesionClick = usuarioViewModel::iniciarSesion,
+                onLoginExitoso = {
+                    usuarioViewModel.consumirLoginExitoso()
+                    navController.popBackStack()
+                },
+                onIrARegistroClick = {
+                    usuarioViewModel.prepararNuevoUsuario()
+                    navController.navigate(Rutas.USUARIO_NUEVO)
+                },
+                onEntrarSinCuentaClick = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // --- FORMULARIOS PLATILLOS ---
         composable(route = Rutas.FORMULARIO_NUEVO) {
             FormularioScreen(
                 estado = formularioState,
