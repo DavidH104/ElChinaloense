@@ -13,12 +13,15 @@ import com.example.elchinaloense.ui.screens.FormularioUsuarioScreen
 import com.example.elchinaloense.ui.screens.ListaPlatillosScreen
 import com.example.elchinaloense.ui.screens.ListaUsuariosScreen
 import com.example.elchinaloense.ui.screens.LoginScreen
+import com.example.elchinaloense.ui.screens.PedidosScreen
+import com.example.elchinaloense.viewmodel.PedidoViewModel
 import com.example.elchinaloense.viewmodel.PlatilloViewModel
 import com.example.elchinaloense.viewmodel.UsuarioViewModel
 
 private object Rutas {
     const val LISTA = "lista_platillos"
     const val LOGIN = "login"
+    const val PEDIDOS = "pedidos"
     const val FORMULARIO_NUEVO = "formulario_platillo"
     const val FORMULARIO_EDITAR = "formulario_platillo/{platilloId}"
     const val ARG_ID = "platilloId"
@@ -35,17 +38,16 @@ private object Rutas {
 @Composable
 fun AppNavigation(
     platilloViewModel: PlatilloViewModel,
-    usuarioViewModel: UsuarioViewModel
+    usuarioViewModel: UsuarioViewModel,
+    pedidoViewModel: PedidoViewModel
 ) {
     val navController = rememberNavController()
 
-    // Estados de Platillos
     val platillos by platilloViewModel.platillos.collectAsStateWithLifecycle()
     val formularioState by platilloViewModel.formularioState.collectAsStateWithLifecycle()
     val platilloAEliminar by platilloViewModel.platilloAEliminar.collectAsStateWithLifecycle()
     val mensajeGeneral by platilloViewModel.mensajeGeneral.collectAsStateWithLifecycle()
 
-    // Estados de Usuarios
     val usuarioActivo by usuarioViewModel.usuarioActivo.collectAsStateWithLifecycle()
     val loginState by usuarioViewModel.loginState.collectAsStateWithLifecycle()
     val usuarios by usuarioViewModel.usuarios.collectAsStateWithLifecycle()
@@ -53,21 +55,30 @@ fun AppNavigation(
     val usuarioAEliminar by usuarioViewModel.usuarioAEliminar.collectAsStateWithLifecycle()
     val mensajeUsuarios by usuarioViewModel.mensajeGeneral.collectAsStateWithLifecycle()
 
+    val carrito by pedidoViewModel.carrito.collectAsStateWithLifecycle()
+    val pedidos by pedidoViewModel.pedidos.collectAsStateWithLifecycle()
+    val pedidoAEliminar by pedidoViewModel.pedidoAEliminar.collectAsStateWithLifecycle()
+    val mensajePedido by pedidoViewModel.mensajePedido.collectAsStateWithLifecycle()
+
     NavHost(
         navController = navController,
         startDestination = Rutas.LISTA
     ) {
-        // --- HOME / CATÁLOGO PRINCIPAL ---
         composable(route = Rutas.LISTA) {
             val esAdmin = usuarioActivo?.rol.equals("admin", ignoreCase = true)
 
             ListaPlatillosScreen(
                 nombreUsuarioActivo = usuarioActivo?.nombre,
                 esAdmin = esAdmin,
+                cantidadCarrito = carrito.sumOf { it.cantidad },
                 platillos = platillos,
                 platilloAEliminar = platilloAEliminar,
-                mensajeGeneral = mensajeGeneral,
-                onConsumirMensaje = platilloViewModel::limpiarMensajeGeneral,
+                mensajeGeneral = mensajeGeneral ?: mensajePedido,
+                onConsumirMensaje = {
+                    platilloViewModel.limpiarMensajeGeneral()
+                    pedidoViewModel.limpiarMensaje()
+                },
+                onAgregarCarritoClick = pedidoViewModel::agregarAlCarrito,
                 onAgregarClick = {
                     platilloViewModel.prepararNuevoPlatillo()
                     navController.navigate(Rutas.FORMULARIO_NUEVO)
@@ -79,6 +90,9 @@ fun AppNavigation(
                 onSolicitarEliminar = platilloViewModel::solicitarEliminarPlatillo,
                 onConfirmarEliminar = platilloViewModel::confirmarEliminarPlatillo,
                 onCancelarEliminar = platilloViewModel::cancelarEliminarPlatillo,
+                onIrAPedidosClick = {
+                    navController.navigate(Rutas.PEDIDOS)
+                },
                 onIrALoginClick = {
                     navController.navigate(Rutas.LOGIN)
                 },
@@ -95,7 +109,28 @@ fun AppNavigation(
             )
         }
 
-        // --- PANTALLA DE LOGIN ---
+        composable(route = Rutas.PEDIDOS) {
+            val esAdmin = usuarioActivo?.rol.equals("admin", ignoreCase = true)
+            PedidosScreen(
+                esAdmin = esAdmin,
+                carrito = carrito,
+                pedidos = pedidos,
+                pedidoAEliminar = pedidoAEliminar,
+                mensaje = mensajePedido,
+                onConsumirMensaje = pedidoViewModel::limpiarMensaje,
+                onAgregarUno = pedidoViewModel::agregarAlCarrito,
+                onQuitarUno = pedidoViewModel::quitarUnoDelCarrito,
+                onConfirmarPedido = {
+                    pedidoViewModel.confirmarPedido(usuarioActivo?.nombre, usuarioActivo?.correo)
+                },
+                onCambiarEstado = pedidoViewModel::cambiarEstadoPedido,
+                onSolicitarEliminar = pedidoViewModel::solicitarEliminarPedido,
+                onConfirmarEliminar = pedidoViewModel::confirmarEliminarPedido,
+                onCancelarEliminar = pedidoViewModel::cancelarEliminarPedido,
+                onNavegarAtras = { navController.popBackStack() }
+            )
+        }
+
         composable(route = Rutas.LOGIN) {
             LoginScreen(
                 estado = loginState,
@@ -116,7 +151,6 @@ fun AppNavigation(
             )
         }
 
-        // --- FORMULARIOS PLATILLOS ---
         composable(route = Rutas.FORMULARIO_NUEVO) {
             FormularioScreen(
                 estado = formularioState,
@@ -152,7 +186,6 @@ fun AppNavigation(
             )
         }
 
-        // --- CRUD USUARIOS ---
         composable(route = Rutas.USUARIOS) {
             ListaUsuariosScreen(
                 usuarios = usuarios,

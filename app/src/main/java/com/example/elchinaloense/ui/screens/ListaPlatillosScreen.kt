@@ -60,15 +60,18 @@ import kotlinx.coroutines.launch
 fun ListaPlatillosScreen(
     nombreUsuarioActivo: String?,
     esAdmin: Boolean,
+    cantidadCarrito: Int,
     platillos: List<PlatilloEntity>,
     platilloAEliminar: PlatilloEntity?,
     mensajeGeneral: String?,
     onConsumirMensaje: () -> Unit,
+    onAgregarCarritoClick: (PlatilloEntity) -> Unit,
     onAgregarClick: () -> Unit,
     onEditarClick: (Int) -> Unit,
     onSolicitarEliminar: (PlatilloEntity) -> Unit,
     onConfirmarEliminar: () -> Unit,
     onCancelarEliminar: () -> Unit,
+    onIrAPedidosClick: () -> Unit,
     onIrALoginClick: () -> Unit,
     onIrARegistroClick: () -> Unit,
     onIrAUsuariosClick: () -> Unit,
@@ -109,12 +112,14 @@ fun ListaPlatillosScreen(
             NavbarEstiloWeb(
                 nombreUsuarioActivo = nombreUsuarioActivo,
                 esAdmin = esAdmin,
+                cantidadCarrito = cantidadCarrito,
                 onInicioClick = {
                     coroutineScope.launch { listState.animateScrollToItem(0) }
                 },
                 onVerMenuClick = {
                     coroutineScope.launch { listState.animateScrollToItem(4) }
                 },
+                onPedidosClick = onIrAPedidosClick,
                 onLoginClick = onIrALoginClick,
                 onRegistroClick = onIrARegistroClick,
                 onUsuariosClick = onIrAUsuariosClick,
@@ -149,7 +154,6 @@ fun ListaPlatillosScreen(
             contentPadding = PaddingValues(bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. Hero Banner estilo web
             item {
                 HeroBannerWeb(
                     nombreUsuarioActivo = nombreUsuarioActivo,
@@ -160,7 +164,6 @@ fun ListaPlatillosScreen(
                 )
             }
 
-            // 2. Platillos populares ⭐
             item {
                 SeccionPopularesWeb(
                     platillos = platillos,
@@ -170,7 +173,6 @@ fun ListaPlatillosScreen(
                 )
             }
 
-            // 3. Promoción del día (Naranja con botón Turquesa "Ordenar ahora")
             item {
                 BannerPromocionWeb(
                     onOrdenarAhoraClick = {
@@ -180,12 +182,10 @@ fun ListaPlatillosScreen(
                 )
             }
 
-            // 4. Mapa de ubicación del restaurante
             item {
                 MapaUbicacionRestaurante()
             }
 
-            // 5. Encabezado del menú + Filtro por categorías
             item {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
@@ -215,7 +215,6 @@ fun ListaPlatillosScreen(
                 }
             }
 
-            // 6. Lista de platillos
             if (platillosFiltrados.isEmpty()) {
                 item {
                     Card(
@@ -261,6 +260,7 @@ fun ListaPlatillosScreen(
                     TarjetaPlatillo(
                         platillo = platillo,
                         esAdmin = esAdmin,
+                        onAgregarCarritoClick = onAgregarCarritoClick,
                         onEditarClick = { onEditarClick(it.id) },
                         onEliminarClick = onSolicitarEliminar
                     )

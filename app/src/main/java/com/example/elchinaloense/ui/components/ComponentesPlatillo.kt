@@ -1,7 +1,9 @@
 package com.example.elchinaloense.ui.components
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -77,8 +80,10 @@ import java.util.Locale
 fun NavbarEstiloWeb(
     nombreUsuarioActivo: String?,
     esAdmin: Boolean,
+    cantidadCarrito: Int,
     onInicioClick: () -> Unit,
     onVerMenuClick: () -> Unit,
+    onPedidosClick: () -> Unit,
     onLoginClick: () -> Unit,
     onRegistroClick: () -> Unit,
     onUsuariosClick: () -> Unit,
@@ -109,7 +114,7 @@ fun NavbarEstiloWeb(
             Spacer(modifier = Modifier.height(10.dp))
 
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -126,6 +131,20 @@ fun NavbarEstiloWeb(
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clickable { onVerMenuClick() }
+                )
+                Text(
+                    text = "Mis pedidos",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable { onPedidosClick() }
+                )
+                Text(
+                    text = if (cantidadCarrito > 0) "🛒 Carrito ($cantidadCarrito)" else "🛒 Carrito",
+                    color = Color(0xFFFACC15),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { onPedidosClick() }
                 )
 
                 if (nombreUsuarioActivo == null) {
@@ -423,6 +442,8 @@ fun MapaUbicacionRestaurante(
     longitud: Double = -101.04956059636145,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -513,6 +534,40 @@ fun MapaUbicacionRestaurante(
                     }
                 )
             }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Button(
+                onClick = {
+                    val uri = Uri.parse("google.navigation:q=$latitud,$longitud")
+                    val mapIntent = Intent(Intent.ACTION_VIEW, uri).apply {
+                        setPackage("com.google.android.apps.maps")
+                    }
+                    try {
+                        context.startActivity(mapIntent)
+                    } catch (e: Exception) {
+                        val fallbackUri = Uri.parse("geo:$latitud,$longitud?q=$latitud,$longitud(El+Chinaloense+Oficial)")
+                        context.startActivity(Intent(Intent.ACTION_VIEW, fallbackUri))
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = NaranjaPromo,
+                    contentColor = Color.White
+                ),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Default.LocationOn,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Cómo llegar (Trazar ruta)",
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
@@ -521,6 +576,7 @@ fun MapaUbicacionRestaurante(
 fun TarjetaPlatillo(
     platillo: PlatilloEntity,
     esAdmin: Boolean,
+    onAgregarCarritoClick: (PlatilloEntity) -> Unit,
     onEditarClick: (PlatilloEntity) -> Unit,
     onEliminarClick: (PlatilloEntity) -> Unit,
     modifier: Modifier = Modifier
@@ -607,16 +663,28 @@ fun TarjetaPlatillo(
                 overflow = TextOverflow.Ellipsis
             )
 
-            if (esAdmin) {
-                Spacer(modifier = Modifier.height(14.dp))
-                HorizontalDivider(color = Color(0xFFE2E8F0))
-                Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+            HorizontalDivider(color = Color(0xFFE2E8F0))
+            Spacer(modifier = Modifier.height(10.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = { onAgregarCarritoClick(platillo) },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = TurquesaMenu,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                 ) {
+                    Text("+ Ordenar", fontWeight = FontWeight.Bold)
+                }
+
+                if (esAdmin) {
                     Button(
                         onClick = { onEditarClick(platillo) },
                         colors = ButtonDefaults.buttonColors(
@@ -624,18 +692,16 @@ fun TarjetaPlatillo(
                             contentColor = Color.White
                         ),
                         shape = RoundedCornerShape(8.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Edit,
                             contentDescription = "Editar",
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text("Editar", fontWeight = FontWeight.Bold)
                     }
-
-                    Spacer(modifier = Modifier.width(8.dp))
 
                     Button(
                         onClick = { onEliminarClick(platillo) },
@@ -644,15 +710,13 @@ fun TarjetaPlatillo(
                             contentColor = Color.White
                         ),
                         shape = RoundedCornerShape(8.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Delete,
                             contentDescription = "Eliminar",
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Eliminar", fontWeight = FontWeight.Bold)
                     }
                 }
             }

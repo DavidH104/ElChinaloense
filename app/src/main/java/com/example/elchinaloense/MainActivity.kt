@@ -12,6 +12,7 @@ import com.example.elchinaloense.data.repository.PlatilloRepository
 import com.example.elchinaloense.data.repository.UsuarioRepository
 import com.example.elchinaloense.ui.navigation.AppNavigation
 import com.example.elchinaloense.ui.theme.ElChinaloenseTheme
+import com.example.elchinaloense.viewmodel.PedidoViewModel
 import com.example.elchinaloense.viewmodel.PlatilloViewModel
 import com.example.elchinaloense.viewmodel.UsuarioViewModel
 import kotlinx.coroutines.Dispatchers
@@ -25,7 +26,6 @@ class MainActivity : ComponentActivity() {
 
         val database = AppDatabase.getDatabase(applicationContext)
 
-        // Precarga garantizada si la base local está vacía
         lifecycleScope.launch(Dispatchers.IO) {
             if (database.usuarioDao().obtenerTodos().first().isEmpty()) {
                 DatosInicialesSeed.obtenerUsuariosIniciales().forEach { usuario ->
@@ -45,14 +45,18 @@ class MainActivity : ComponentActivity() {
         val usuarioRepository = UsuarioRepository(database.usuarioDao())
         val usuarioFactory = UsuarioViewModel.provideFactory(usuarioRepository)
 
+        val pedidoFactory = PedidoViewModel.provideFactory(database.pedidoDao())
+
         setContent {
             ElChinaloenseTheme {
                 val platilloViewModel: PlatilloViewModel = viewModel(factory = platilloFactory)
                 val usuarioViewModel: UsuarioViewModel = viewModel(factory = usuarioFactory)
+                val pedidoViewModel: PedidoViewModel = viewModel(factory = pedidoFactory)
 
                 AppNavigation(
                     platilloViewModel = platilloViewModel,
-                    usuarioViewModel = usuarioViewModel
+                    usuarioViewModel = usuarioViewModel,
+                    pedidoViewModel = pedidoViewModel
                 )
             }
         }
